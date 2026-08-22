@@ -159,6 +159,10 @@ if hl.plugin and hl.plugin.hyprglass then
     enabled = true,
     default_theme = "dark",
     default_preset = "glass",
+
+    layers = {
+      enabled = true,
+    },
   })
 
   -- Layer surfaces (bar, menu, panels) are glassed separately from windows
