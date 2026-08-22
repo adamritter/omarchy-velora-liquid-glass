@@ -124,9 +124,59 @@ hl.config({
       -- menu inside a window matches the window it belongs to.
       popups = true,
       popups_ignorealpha = glass_ignore_alpha,
+
+      -- Off because the optional hyprglass plugin (below) needs it off:
+      -- Hyprland's cached-blur optimization is captured before hyprglass's
+      -- decoration renders, which hides the glass effect on any window
+      -- that isn't actively being dragged/resized — a documented hyprglass
+      -- symptom, not a bug in this config. Harmless to leave off even
+      -- without the plugin installed; it only affects a render-cache
+      -- optimization, not correctness.
+      new_optimizations = false,
     },
   },
 })
+
+-- ── Optional: real Liquid Glass via the hyprglass plugin ───────────────────
+-- Everything above is Hyprland's native blur — flat gaussian blur + tint,
+-- no refraction. Genuine edge lensing, chromatic aberration and specular
+-- highlights require a per-pixel shader Hyprland itself doesn't expose to
+-- themes (confirmed by enumerating every windowrule/layerrule effect and
+-- the full decoration.* option list — no shader hook exists at that level).
+-- hyprglass (https://github.com/hyprnux/hyprglass) is a separate, optional
+-- Hyprland compositor plugin that implements the real technique. It is NOT
+-- part of this theme and is not installed by it — install separately with:
+--   hyprpm add https://github.com/hyprnux/hyprglass
+--   hyprpm enable hyprglass
+-- This block only configures it if it's already loaded, so Velora looks and
+-- works identically (native frosted glass, no error) on any machine without
+-- it. Built-in presets only for now — hand-tuning individual parameters
+-- (refraction_strength, tint_color, etc.) produced no visible effect at all
+-- in live testing on this exact plugin version, while every built-in preset
+-- worked reliably; until that's root-caused, presets are the stable path.
+if hl.plugin and hl.plugin.hyprglass then
+  hl.plugin.hyprglass.config({
+    enabled = true,
+    default_theme = "dark",
+    default_preset = "glass",
+  })
+
+  -- Layer surfaces (bar, menu, panels) are glassed separately from windows
+  -- and disabled by default upstream — each hg.layer() call whitelists one
+  -- namespace. Live-tested stable (no crash) on this exact Hyprland/plugin
+  -- version; the bar and menu show the effect dramatically (visible edge
+  -- refraction and chromatic fringing on the menu's scrim, a specular sheen
+  -- across the bar). The keyboard-panel (network/bluetooth/power dropdowns)
+  -- is wired up the same way but read closer to the old flat blur in one
+  -- test — worth rechecking over a more colorful backdrop before trusting
+  -- it as strongly as the other two, same lesson as the native-blur tuning
+  -- earlier in this file. Namespaces match the groups above; clipboard,
+  -- emojis, notifications, osd etc. aren't glassed yet — extend the same
+  -- way once these three are confirmed solid over more sessions.
+  hl.plugin.hyprglass.layer("omarchy-bar", { preset = "glass" })
+  hl.plugin.hyprglass.layer("omarchy-menu", { preset = "glass" })
+  hl.plugin.hyprglass.layer("omarchy-keyboard-panel", { preset = "glass" })
+end
 
 -- ── Window opacity ──────────────────────────────────────────────────────────
 -- Omarchy tags every window `default-opacity` in default/hypr/windows.lua and
