@@ -1,13 +1,15 @@
 ````
 # Omarchy Velora
 
-**Velora** is a dark **frosted glass theme for Omarchy 4 / Quattro**, designed
-around strong background blur, translucent dark surfaces, and a refined
-glassmorphism desktop aesthetic.
+**Velora** is a dark **liquid glass theme for Omarchy 4 / Quattro**, built on
+Hyprland's native frosted-glass blur and enhanced — when the optional
+[hyprglass](https://github.com/hyprnux/hyprglass) compositor plugin is
+installed — with a real shader-based liquid glass effect: edge refraction,
+chromatic aberration and specular highlights, not just flat blur.
 
-Velora brings a consistent frosted-glass treatment to **Hyprland windows,
-Quickshell surfaces, the Omarchy bar, menus, notifications, OSD, launcher,
-lock screen, and terminal**.
+Velora brings a consistent glass treatment to **Hyprland windows, Quickshell
+surfaces, the Omarchy bar, menus, notifications, OSD, launcher, lock screen,
+and terminal**.
 
 > Built for Omarchy 4 / Quattro.
 
@@ -15,24 +17,27 @@ lock screen, and terminal**.
 
 ## Preview
 
-![Omarchy Velora frosted glass theme](preview.png)
+![Omarchy Velora liquid glass theme](preview.png)
 
 ---
 
-## Features
+## Two layers of glass
 
-- Premium frosted-glass aesthetic
-- Strong wallpaper-aware background blur
-- Dark translucent window surfaces
-- Consistent glass treatment across Omarchy UI
-- Hyprland blur and window transparency
-- Quickshell / Quattro surfaces
-- Frosted menus and launcher
-- Glass-style notifications and OSD
-- Dark frosted lock screen
-- Alacritty terminal theming
-- Developer-focused dark color palette
-- High-contrast typography and subtle accents
+Velora's visual system has two layers, and only the second one is optional:
+
+1. **Native frosted glass (always on).** Hyprland's own blur — gaussian blur,
+   contrast/vibrancy tuning, controlled transparency — applied to every
+   window and every Quickshell surface (bar, menu, notifications, OSD,
+   lock screen, ...). This is the whole theme if you install nothing extra.
+2. **True liquid glass (optional, via hyprglass).** A separate Hyprland
+   compositor plugin, not bundled with this theme, that adds a real
+   per-pixel shader: edge lensing, chromatic aberration and specular sheen.
+   Windows pick this up automatically once the plugin is enabled; the bar,
+   the menu popup and the keyboard panel (network/bluetooth/power dropdowns)
+   are explicitly wired up for it in `hyprland.lua` since layer-shell
+   surfaces don't get it by default. Without the plugin installed, Velora
+   looks and works identically using layer 1 only — no errors, no missing
+   config.
 
 ---
 
@@ -42,9 +47,9 @@ lock screen, and terminal**.
 
 ![Omarchy Velora desktop](screenshots/1.png)
 
-### Frosted Glass UI
+### Liquid Glass UI
 
-![Omarchy Velora frosted glass interface](screenshots/2.png)
+![Omarchy Velora liquid glass interface](screenshots/2.png)
 
 ### Lock Screen
 
@@ -57,21 +62,93 @@ lock screen, and terminal**.
 Install Velora directly with Omarchy:
 
 ```bash
-omarchy theme install https://github.com/shoxjaxon-atabayev/omarchy-velora-theme
+omarchy theme install https://github.com/shoxjaxon-atabayev/omarchy-velora-liquid-glass
 ```
 
 After installation, select **Velora** from the Omarchy theme selector.
+
+This gives you the full theme with native frosted glass (layer 1 above).
+For the real liquid-glass shader effect, continue with the next section.
+
+---
+
+## Enabling true Liquid Glass (optional, hyprglass plugin)
+
+Velora's `hyprland.lua` already contains the hyprglass configuration —
+it only activates once the plugin itself is installed and loaded. Nothing
+in this theme needs to be edited to turn it on.
+
+1. **Add and enable the plugin with `hyprpm`:**
+
+   ```bash
+   hyprpm add https://github.com/hyprnux/hyprglass
+   hyprpm enable hyprglass
+   ```
+
+   `hyprpm` compiles the plugin against your currently installed Hyprland
+   version, so it needs a C/C++ toolchain and Hyprland's matching headers
+   available — normal requirements for any `hyprpm` plugin, not specific to
+   Velora. If `hyprpm enable` reports a different plugin name than
+   `hyprglass`, run `hyprpm list` and use the name shown there instead.
+
+2. **Reload Hyprland** so the plugin is picked up cleanly:
+
+   ```bash
+   hyprctl reload
+   ```
+
+   If the effect doesn't show up, fully restart the Hyprland session
+   (log out/in) — plugin binaries sometimes need a fresh compositor start,
+   not just a config reload.
+
+3. **Confirm it's loaded:**
+
+   ```bash
+   hyprpm list
+   ```
+
+   should show `hyprglass` as enabled. Once it is, windows show the liquid
+   glass shader immediately; the bar, the menu popup and the keyboard panel
+   pick it up too via the layer rules already defined in `hyprland.lua`.
+
+4. **To go back to frosted-only glass**, disable the plugin — Velora needs
+   no changes on its side either way:
+
+   ```bash
+   hyprpm disable hyprglass
+   ```
+
+hyprglass is an independent, optional project and is not maintained as part
+of Velora — see its own repo for troubleshooting plugin-specific issues.
+
+---
+
+## Features
+
+- Dark liquid-glass aesthetic: native frosted blur everywhere, true
+  shader-based refraction/chromatic aberration/specular highlights on
+  windows, bar, menu and keyboard panel when hyprglass is enabled
+- Strong wallpaper-aware background blur
+- Dark translucent window surfaces
+- Consistent glass treatment across Omarchy UI
+- Hyprland blur and window transparency
+- Quickshell / Quattro surfaces
+- Glass-style menus, launcher, notifications and OSD
+- Dark frosted lock screen
+- Alacritty / kitty / Ghostty terminal theming
+- Developer-focused dark color palette
+- High-contrast typography and subtle accents
 
 ---
 
 ## Design
 
-Velora is built around a dark frosted-glass visual language.
+Velora is built around a dark liquid-glass visual language.
 
 The theme combines:
 
 - Dark tinted surfaces
-- Strong background blur
+- Strong background blur, with optional per-pixel shader refraction on top
 - Controlled transparency
 - Subtle borders
 - Muted blue and red accents
@@ -86,16 +163,21 @@ through the glass while keeping applications and UI elements readable.
 
 Velora currently provides styling for:
 
-- Hyprland
+- Hyprland (windows, borders, animations)
 - Quickshell / Omarchy 4
 - Omarchy Bar
-- Launcher
-- Menus
+- Launcher / Menu
+- Clipboard and emoji pickers
 - Notifications
 - OSD
 - Polkit
 - Lock Screen
-- Alacritty
+- Alacritty / kitty / Ghostty
+
+Of these, the **bar, the menu popup and the keyboard panel** additionally
+get the true hyprglass shader effect when the plugin is installed; every
+other surface (clipboard, emoji picker, notifications, OSD, polkit, lock
+screen) uses Hyprland's native frosted blur only.
 
 ---
 
@@ -104,12 +186,16 @@ Velora currently provides styling for:
 - Omarchy 4 / Quattro
 - Hyprland
 - Quickshell
+- Optional: [hyprglass](https://github.com/hyprnux/hyprglass) (via `hyprpm`)
+  for the true liquid-glass shader effect — see
+  [Enabling true Liquid Glass](#enabling-true-liquid-glass-optional-hyprglass-plugin)
+  above. The theme works fully without it.
 
 ---
 
 ## Repository
 
-**Velora — Frosted Glass Theme for Omarchy**
+**Velora — Liquid Glass Theme for Omarchy**
 
 If you like the theme, consider giving the repository a ⭐ on GitHub.
 ````
