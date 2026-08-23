@@ -326,3 +326,28 @@ hl.animation({ leaf = "borderangle", enabled = true, speed = 3.5, bezier = "velo
 hl.on("hyprland.start", function()
   hl.exec_cmd("sleep 3 && hyprpm reload")
 end)
+
+-- ── Wallpaper-change repaint watcher ────────────────────────────────────────
+-- omarchy-theme-bg-set only replaces the ~/.local/state/omarchy/current/
+-- background symlink and pings the shell over IPC to swap the image -- it
+-- never asks Hyprland to repaint. The velora-glass-bar layer_rule above
+-- blurs whatever is actually behind the bar (there's no wallpaper-derived
+-- color extraction anywhere in this theme), and Hyprland only recomputes
+-- that blur on damage/repaint. Since a plain background swap produces no
+-- such event, the bar keeps showing the old wallpaper through its blur
+-- until something unrelated (focusing/opening a window) forces a repaint.
+-- Watching for the symlink swap and asking for a reload closes that gap.
+--
+-- ln -nsf (what omarchy-theme-bg-set uses) writes a temp file then renames
+-- it onto "background" -- confirmed live with inotifywait, only a MOVED_TO
+-- for that exact name fires, so nothing else in that directory triggers a
+-- spurious reload. Requires the optional `inotify-tools` package; the
+-- command -v guard makes this a silent no-op if it isn't installed, same
+-- spirit as the hyprglass check above -- Velora doesn't require it.
+hl.on("hyprland.start", function()
+  hl.exec_cmd(
+    "command -v inotifywait >/dev/null 2>&1 && "
+      .. "inotifywait -m -q -e moved_to --format '%f' -- \"$HOME/.local/state/omarchy/current\" "
+      .. "| while read -r f; do [ \"$f\" = background ] && hyprctl reload; done"
+  )
+end)
