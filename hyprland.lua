@@ -322,3 +322,7 @@ hl.animation({ leaf = "workspaces", enabled = true, speed = 2.8, bezier = "velor
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.5, bezier = "veloraWater" })
 hl.animation({ leaf = "border", enabled = true, speed = 2.9, bezier = "veloraWater" })
 hl.animation({ leaf = "borderangle", enabled = true, speed = 3.5, bezier = "veloraFlow" })
+
+hl.on("hyprland.start", function()
+  hl.exec_cmd("hyprpm reload")
+end)
