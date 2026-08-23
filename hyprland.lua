@@ -169,7 +169,7 @@ if hl.plugin and hl.plugin.hyprglass then
   -- and disabled by default upstream — each hg.layer() call whitelists one
   -- namespace. Live-tested stable (no crash) on this exact Hyprland/plugin
   -- version; the bar and menu show the effect dramatically (visible edge
-  -- refraction and chromatic fringing on the menu's scrim, a specular sheen
+  -- refraction and chromatic fringing on the menu's card, a specular sheen
   -- across the bar). The keyboard-panel (network/bluetooth/power dropdowns)
   -- is wired up the same way but read closer to the old flat blur in one
   -- test — worth rechecking over a more colorful backdrop before trusting
@@ -178,7 +178,20 @@ if hl.plugin and hl.plugin.hyprglass then
   -- emojis, notifications, osd etc. aren't glassed yet — extend the same
   -- way once these three are confirmed solid over more sessions.
   hl.plugin.hyprglass.layer("omarchy-bar", { preset = "glass" })
-  hl.plugin.hyprglass.layer("omarchy-menu", { preset = "glass" })
+
+  -- omarchy-menu's layer surface is one fullscreen scrim behind a smaller
+  -- card (see the velora-glass-scrim-cards layer_rule below), but hyprglass
+  -- has no per-region concept — without a gate it shades the whole surface,
+  -- so the fullscreen scrim picked up edge refraction/chromatic fringing
+  -- too, not just the popup card. mask_threshold is hyprglass's own alpha
+  -- cutoff (default ~0.001, effectively "everything"); setting it to the
+  -- same 0.33 gate the native blur path uses (scrim_card_ignore_alpha,
+  -- declared below) confines the effect to the card exactly the way
+  -- ignore_alpha does for blur. Kept as a literal here, not a shared
+  -- reference, because this block runs before that local is declared —
+  -- the two must be kept in sync by hand.
+  hl.plugin.hyprglass.layer("omarchy-menu", { preset = "glass", mask_threshold = 0.33 })
+
   hl.plugin.hyprglass.layer("omarchy-keyboard-panel", { preset = "glass" })
 end
 
