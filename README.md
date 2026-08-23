@@ -1,4 +1,3 @@
-````
 # Omarchy Velora
 
 **Velora** is a dark **liquid glass theme for Omarchy 4 / Quattro**, built on
@@ -225,4 +224,3 @@ screen) uses Hyprland's native frosted blur only.
 **Velora — Liquid Glass Theme for Omarchy**
 
 If you like the theme, consider giving the repository a ⭐ on GitHub.
-````
