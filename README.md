@@ -44,7 +44,7 @@ Velora's visual system has two layers, and only the second one is optional:
 
 ## Screenshots
 
-### Desktop
+### Developer Workspace
 
 ![Omarchy Velora desktop](screenshots/1.png)
 
