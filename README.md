@@ -46,7 +46,7 @@ Velora's visual system has two layers, and only the second one is optional:
 
 ### Developer Workspace
 
-![Omarchy Velora desktop](screenshots/)
+![Omarchy Velora developer workspace](screenshots/1.png)
 
 ### Liquid Glass UI
 
