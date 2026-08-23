@@ -324,5 +324,5 @@ hl.animation({ leaf = "border", enabled = true, speed = 2.9, bezier = "veloraWat
 hl.animation({ leaf = "borderangle", enabled = true, speed = 3.5, bezier = "veloraFlow" })
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd("hyprpm reload")
+  hl.exec_cmd("sleep 3 && hyprpm reload")
 end)
