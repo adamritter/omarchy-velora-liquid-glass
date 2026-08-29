@@ -52,6 +52,8 @@ test "$(grep -Fxc -- '-- BEGIN Omarchy Velora (managed by setup.sh)' "$CONFIG")"
 lua - "$MODULE" <<'LUA'
 local module = arg[1]
 local configured
+local terminal_preset
+local terminal_rule
 hl = {
   config = function() end,
   layer_rule = function() end,
@@ -62,13 +64,29 @@ hl = {
     hyprglass = {
       config = function(options) configured = options.enabled end,
       layer = function() end,
+      preset = function(name, options)
+        if name == "velora_terminal" then terminal_preset = options end
+      end,
     },
   },
 }
-o = { window = function() end }
+o = {
+  window = function(match, rules)
+    if type(match) == "string" and match:find("Alacritty", 1, true) then
+      terminal_rule = rules
+    end
+  end,
+}
 dofile(module)
 assert(configured == true, "Velora did not enable HyprGlass")
+assert(terminal_preset and terminal_preset.glass_opacity == 0.52, "terminal glass preset is missing")
+assert(terminal_rule and not terminal_rule.opacity:find("override", 1, true), "terminal client alpha is overridden")
 LUA
+
+grep -Fqx -- 'background_opacity      0.50' "$ROOT_DIR/kitty.conf"
+grep -Fqx -- 'dynamic_background_opacity yes' "$ROOT_DIR/kitty.conf"
+grep -Fqx -- 'opacity = 0.50' "$ROOT_DIR/alacritty.toml"
+grep -Fqx -- 'background-opacity = 0.50' "$ROOT_DIR/ghostty.conf"
 
 printf '%s\n' 'catppuccin' >"$XDG_STATE_HOME/omarchy/current/theme.name"
 lua - "$MODULE" <<'LUA'
