@@ -59,19 +59,9 @@ local group_locked_inactive = "rgba(3a3a3a77)"
 -- window/shell opacity only controls how much of the blurred backdrop blends
 -- through the tint.
 --
--- Terminals deliberately keep their own background fully opaque (see
--- alacritty.toml / kitty.conf / ghostty.conf) so that window translucency has
--- exactly one source: the opacity values below. Stacking a translucent
--- terminal background on top of these produced the "transparent terminal"
--- look this theme is trying to avoid.
+-- Terminals use app-owned background alpha so their glyphs remain opaque.
 local glass_active_opacity = 0.92
 local glass_inactive_opacity = 0.88
-
--- Terminals keep only a restrained amount of wallpaper bleed-through so code
--- and fine text stay crisp. They remain slightly glassier than regular windows
--- without turning the background into a competing visual layer.
-local terminal_active_opacity = 0.90
-local terminal_inactive_opacity = 0.86
 
 -- Layer surfaces below this alpha are left unblurred, so the fully
 -- transparent padding around bar modules, notification cards and panels does
@@ -196,6 +186,12 @@ if hl.plugin and hl.plugin.hyprglass then
     },
   })
 
+  hl.plugin.hyprglass.preset("velora_terminal", {
+    inherits = "glass",
+    glass_opacity = 0.52,
+    blur_strength = 1.25,
+  })
+
   -- Layer surfaces (bar, menu, panels) are glassed separately from windows
   -- and disabled by default upstream — each hg.layer() call whitelists one
   -- namespace. Live-tested stable (no crash) on this exact Hyprland/plugin
@@ -239,20 +235,13 @@ o.window({ tag = "default-opacity" }, { opacity = glass_active_opacity .. " " ..
 o.window({ tag = "chromium-based-browser" }, { opacity = glass_active_opacity .. " " .. glass_inactive_opacity })
 o.window({ tag = "firefox-based-browser" }, { opacity = glass_active_opacity .. " " .. glass_inactive_opacity })
 
--- Terminals: a single explicit "thin" tier, not Omarchy's shared `terminal`
--- tag. Alacritty, kitty and Ghostty all ship Velora-authored configs pinned
--- opaque (see alacritty.toml/kitty.conf/ghostty.conf), so they need the same
--- lower opacity to expose blur through their otherwise flat backgrounds; the
--- About window is a TUI running inside Alacritty and gets the same
--- treatment. Deliberately NOT using Omarchy's `terminal` tag: that also
--- matches foot, wezterm, and every dense org.omarchy.*/TUI.* app (btop,
--- lazygit, ...) — Velora doesn't theme foot/wezterm (their own opacity is
--- unknown and untouchable, risking a silent double-transparency stack), and
--- dense TUIs weren't asked for and are a real legibility risk at this
--- opacity without a dedicated check.
+-- Do not use `override`: it forces the terminal's client-supplied alpha opaque.
 o.window(
   "(Alacritty|kitty|com\\.mitchellh\\.ghostty|org\\.omarchy\\.about)",
-  { opacity = terminal_active_opacity .. " " .. terminal_inactive_opacity }
+  {
+    opacity = tostring(1 / glass_active_opacity) .. " " .. tostring(1 / glass_inactive_opacity),
+    tag = "+hyprglass_preset_velora_terminal",
+  }
 )
 
 -- ── Shell surface glass ─────────────────────────────────────────────────────
