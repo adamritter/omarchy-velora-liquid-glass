@@ -33,12 +33,11 @@ Velora's visual system has two layers, and only the second one is optional:
    Hyprland compositor plugin, not bundled with this theme — optional for
    Velora as a whole, but required for this effect — that adds a real
    per-pixel shader: edge lensing, chromatic aberration and specular sheen.
-   Windows pick this up automatically once the plugin is enabled; the bar,
-   the menu popup and the keyboard panel (network/bluetooth/power dropdowns)
-   are explicitly wired up for it in `hyprland.lua` since layer-shell
-   surfaces don't get it by default. Without the plugin installed, Velora
-   looks and works identically using layer 1 only — no errors, no missing
-   config.
+   The optional setup script wires up windows, the bar, the menu popup and the
+   keyboard panel (network/bluetooth/power dropdowns), since layer-shell
+   surfaces don't get it by default. Without the optional setup, Velora still
+   works as a palette and shell theme, but Omarchy does not execute its
+   compositor configuration.
 
 ---
 
@@ -102,49 +101,64 @@ For the real liquid-glass shader effect, continue with the next section.
 
 ## Enabling true Liquid Glass (requires the hyprglass plugin)
 
-Velora's `hyprland.lua` already contains the hyprglass configuration —
-it only activates once the plugin itself is installed and loaded. Nothing
-in this theme needs to be edited to turn it on.
+Omarchy intentionally does not execute Lua files from Git-installed themes.
+This protects theme installation from running arbitrary compositor code, but
+it also means installing HyprGlass alone is not enough to apply Velora's
+window, blur and layer-surface rules.
 
-1. **Add and enable the plugin with `hyprpm`:**
+Run Velora's setup script once after reviewing it:
 
-   ```bash
-   hyprpm add https://github.com/hyprnux/hyprglass
-   hyprpm enable hyprglass
-   ```
+```bash
+~/.config/omarchy/themes/velora-liquid-glass/setup.sh
+```
 
-   `hyprpm` compiles the plugin against your currently installed Hyprland
-   version, so it needs a C/C++ toolchain and Hyprland's matching headers
-   available — normal requirements for any `hyprpm` plugin, not specific to
-   Velora. If `hyprpm enable` reports a different plugin name than
-   `hyprglass`, run `hyprpm list` and use the name shown there instead.
+The script:
 
-2. **Reload Hyprland** so the plugin is picked up cleanly:
+- installs and enables
+  [hyprglass](https://github.com/hyprnux/hyprglass) through `hyprpm` if needed;
+- copies Velora's reviewed Lua module to
+  `~/.config/hypr/velora-liquid-glass.lua`;
+- adds one clearly marked loader block immediately after Omarchy's theme layer
+  in `~/.config/hypr/hyprland.lua`;
+- backs up an existing file before changing it;
+- reloads Hyprland.
 
-   ```bash
-   hyprctl reload
-   ```
+The module reads Omarchy's current theme name on every Hyprland reload. It
+enables the complete Velora configuration only for `velora-liquid-glass` and
+turns HyprGlass off when another theme is selected. Omarchy reloads Hyprland
+during theme changes, so no command needs to be run for later theme switches.
 
-   If the effect doesn't show up, fully restart the Hyprland session
-   (log out/in) — plugin binaries sometimes need a fresh compositor start,
-   not just a config reload.
+`hyprpm` compiles the plugin against the installed Hyprland version, so the
+first setup can take a few minutes. If the effect does not appear immediately,
+log out and back in once; compositor plugins occasionally need a fresh session
+after their first build.
 
-3. **Confirm it's loaded:**
+Confirm that HyprGlass is enabled with:
 
-   ```bash
-   hyprpm list
-   ```
+```bash
+hyprpm list
+```
 
-   should show `hyprglass` as enabled. Once it is, windows show the liquid
-   glass shader immediately; the bar, the menu popup and the keyboard panel
-   pick it up too via the layer rules already defined in `hyprland.lua`.
+### Updating the integration
 
-4. **To go back to frosted-only glass**, disable the plugin — Velora needs
-   no changes on its side either way:
+Theme updates may include changes to the opt-in Lua module. Run `setup.sh`
+again to review and install the updated copy. The script is idempotent and does
+not duplicate its loader block.
 
-   ```bash
-   hyprpm disable hyprglass
-   ```
+### Uninstalling the integration
+
+Remove Velora's loader and module while leaving the shared HyprGlass plugin
+available for other themes:
+
+```bash
+~/.config/omarchy/themes/velora-liquid-glass/uninstall.sh
+```
+
+To disable HyprGlass as well:
+
+```bash
+~/.config/omarchy/themes/velora-liquid-glass/uninstall.sh --disable-hyprglass
+```
 
 hyprglass is an independent project, not maintained as part of Velora —
 optional for the theme as a whole, but required for the full Liquid Glass

@@ -1,0 +1,106 @@
+#!/bin/bash
+
+set -euo pipefail
+
+ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+TEST_ROOT=$(mktemp -d)
+trap 'rm -rf -- "$TEST_ROOT"' EXIT
+
+export HOME="$TEST_ROOT/home"
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_STATE_HOME="$HOME/.local/state"
+export HYPRLAND_INSTANCE_SIGNATURE=test-instance
+FAKE_BIN="$TEST_ROOT/bin"
+COMMAND_LOG="$TEST_ROOT/commands.log"
+export COMMAND_LOG
+
+mkdir -p -- "$XDG_CONFIG_HOME/hypr" "$XDG_STATE_HOME/omarchy/current" "$FAKE_BIN"
+printf '%s\n' \
+  '-- test config' \
+  'require("default.hypr.omarchy")' \
+  'require("hypr.looknfeel")' >"$XDG_CONFIG_HOME/hypr/hyprland.lua"
+printf '%s\n' 'velora-liquid-glass' >"$XDG_STATE_HOME/omarchy/current/theme.name"
+
+printf '%s\n' \
+  '#!/bin/bash' \
+  'printf "hyprpm %s\n" "$*" >>"$COMMAND_LOG"' \
+  'if [[ ${1:-} == list && ${FAKE_HYPRGLASS_PRESENT:-true} == true ]]; then' \
+  '  printf "Plugin hyprglass\n  enabled: %s\n" "${FAKE_HYPRGLASS_ENABLED:-true}"' \
+  'fi' >"$FAKE_BIN/hyprpm"
+printf '%s\n' \
+  '#!/bin/bash' \
+  'printf "hyprctl %s\n" "$*" >>"$COMMAND_LOG"' >"$FAKE_BIN/hyprctl"
+chmod +x -- "$FAKE_BIN/hyprpm" "$FAKE_BIN/hyprctl"
+export PATH="$FAKE_BIN:$PATH"
+
+"$ROOT_DIR/setup.sh" >/dev/null
+
+MODULE="$XDG_CONFIG_HOME/hypr/velora-liquid-glass.lua"
+CONFIG="$XDG_CONFIG_HOME/hypr/hyprland.lua"
+
+test -f "$MODULE"
+luac -p "$MODULE"
+test "$(grep -Fxc -- '-- BEGIN Omarchy Velora (managed by setup.sh)' "$CONFIG")" -eq 1
+! grep -Fqx -- 'hyprpm enable hyprglass' "$COMMAND_LOG"
+grep -Fqx -- 'hyprctl reload' "$COMMAND_LOG"
+
+config_checksum=$(sha256sum "$CONFIG")
+"$ROOT_DIR/setup.sh" >/dev/null
+test "$(sha256sum "$CONFIG")" = "$config_checksum"
+test "$(grep -Fxc -- '-- BEGIN Omarchy Velora (managed by setup.sh)' "$CONFIG")" -eq 1
+
+lua - "$MODULE" <<'LUA'
+local module = arg[1]
+local configured
+hl = {
+  config = function() end,
+  layer_rule = function() end,
+  curve = function() end,
+  animation = function() end,
+  on = function() end,
+  plugin = {
+    hyprglass = {
+      config = function(options) configured = options.enabled end,
+      layer = function() end,
+    },
+  },
+}
+o = { window = function() end }
+dofile(module)
+assert(configured == true, "Velora did not enable HyprGlass")
+LUA
+
+printf '%s\n' 'catppuccin' >"$XDG_STATE_HOME/omarchy/current/theme.name"
+lua - "$MODULE" <<'LUA'
+local module = arg[1]
+local configured
+hl = {
+  plugin = {
+    hyprglass = {
+      config = function(options) configured = options.enabled end,
+    },
+  },
+}
+dofile(module)
+assert(configured == false, "non-Velora theme did not disable HyprGlass")
+LUA
+
+"$ROOT_DIR/uninstall.sh" >/dev/null
+test ! -e "$MODULE"
+! grep -Fq -- '-- BEGIN Omarchy Velora (managed by setup.sh)' "$CONFIG"
+
+export FAKE_HYPRGLASS_ENABLED=false
+: >"$COMMAND_LOG"
+"$ROOT_DIR/setup.sh" >/dev/null
+grep -Fqx -- 'hyprpm enable hyprglass' "$COMMAND_LOG"
+"$ROOT_DIR/uninstall.sh" >/dev/null
+
+export FAKE_HYPRGLASS_PRESENT=false
+: >"$COMMAND_LOG"
+"$ROOT_DIR/setup.sh" >/dev/null
+grep -Fqx -- 'hyprpm add https://github.com/hyprnux/hyprglass' "$COMMAND_LOG"
+grep -Fqx -- 'hyprpm enable hyprglass' "$COMMAND_LOG"
+"$ROOT_DIR/uninstall.sh" --disable-hyprglass >/dev/null
+grep -Fqx -- 'hyprpm disable hyprglass' "$COMMAND_LOG"
+
+printf 'All tests passed.\n'

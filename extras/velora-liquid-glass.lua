@@ -1,14 +1,44 @@
--- Omarchy Velora — Hyprland theme layer (Omarchy 4 / Quattro).
+-- Managed by Omarchy Velora setup.sh.
+-- Omarchy Velora — opt-in Hyprland theme layer (Omarchy 4 / Quattro).
 --
--- Loaded as `omarchy.current.theme.hyprland` by
--- $OMARCHY_PATH/default/hypr/omarchy.lua: after Omarchy's own
--- default/hypr/looknfeel.lua and default/hypr/windows.lua, and before the
--- user's ~/.config/hypr/*.lua. Everything below therefore overrides Omarchy's
--- defaults while staying overridable by personal config.
+-- Installed by setup.sh as ~/.config/hypr/velora-liquid-glass.lua and loaded
+-- after Omarchy's current-theme layer. Omarchy deliberately does not execute
+-- Lua shipped by Git-installed themes, so this explicit setup step is the
+-- trust boundary for Velora's compositor configuration.
 --
 -- Migrated from Velora's Omarchy 3 hyprland.conf. Only the visual identity is
 -- carried across — borders, spacing, rounding, shadows, blur, opacity and
 -- animation feel. Input, layout and binding behaviour stay with Omarchy.
+
+local function current_theme_name()
+  local home = os.getenv("HOME")
+  if not home then
+    return nil
+  end
+
+  local state_home = os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")
+  local file = io.open(state_home .. "/omarchy/current/theme.name", "r")
+  if not file then
+    return nil
+  end
+
+  local name = file:read("*l")
+  file:close()
+  return name
+end
+
+-- Keep this opt-in module scoped to Velora. HyprGlass itself defaults to
+-- enabled, so explicitly turn it off for other themes after it has been
+-- installed by setup.sh. Re-applying Velora turns it back on below.
+if current_theme_name() ~= "velora-liquid-glass" then
+  if hl.plugin and hl.plugin.hyprglass then
+    hl.plugin.hyprglass.config({
+      enabled = false,
+      layers = { enabled = false },
+    })
+  end
+  return
+end
 
 -- ── Borders ─────────────────────────────────────────────────────────────────
 -- Velora's signature: a cool white gradient on focus, near-invisible grey when
@@ -37,10 +67,11 @@ local group_locked_inactive = "rgba(3a3a3a77)"
 local glass_active_opacity = 0.92
 local glass_inactive_opacity = 0.88
 
--- Terminals are large flat-color panels — they need to sit thinner than
--- regular windows or there's not enough blur blend to perceive at all.
-local terminal_active_opacity = 0.80
-local terminal_inactive_opacity = 0.76
+-- Terminals keep only a restrained amount of wallpaper bleed-through so code
+-- and fine text stay crisp. They remain slightly glassier than regular windows
+-- without turning the background into a competing visual layer.
+local terminal_active_opacity = 0.90
+local terminal_inactive_opacity = 0.86
 
 -- Layer surfaces below this alpha are left unblurred, so the fully
 -- transparent padding around bar modules, notification cards and panels does
@@ -82,9 +113,10 @@ hl.config({
     -- (menu, bar, panels, notifications, ...) to match windows automatically
     -- — there's no per-surface radius to set separately. rounding_power > 2
     -- gives a smoother superellipse curve than Hyprland's default circular
-    -- corner, closer to how native Quattro themes round their surfaces.
-    rounding = 10,
-    rounding_power = 3,
+    -- corner, closer to Apple's continuous-corner silhouette. Keep the radius
+    -- restrained so the 26px bar reads as a rounded rectangle, not a pill.
+    rounding = 7,
+    rounding_power = 4,
 
     -- Fallback for windows Omarchy's own rules do not tag; the tag rules
     -- further down are what actually drive most windows.
@@ -144,10 +176,9 @@ hl.config({
 -- themes (confirmed by enumerating every windowrule/layerrule effect and
 -- the full decoration.* option list — no shader hook exists at that level).
 -- hyprglass (https://github.com/hyprnux/hyprglass) is a separate, optional
--- Hyprland compositor plugin that implements the real technique. It is NOT
--- part of this theme and is not installed by it — install separately with:
---   hyprpm add https://github.com/hyprnux/hyprglass
---   hyprpm enable hyprglass
+-- Hyprland compositor plugin that implements the real technique. setup.sh
+-- installs it after the user explicitly opts in; it is not bundled with or
+-- maintained by this theme.
 -- This block only configures it if it's already loaded, so Velora looks and
 -- works identically (native frosted glass, no error) on any machine without
 -- it. Built-in presets only for now — hand-tuning individual parameters
@@ -324,7 +355,9 @@ hl.animation({ leaf = "border", enabled = true, speed = 2.9, bezier = "veloraWat
 hl.animation({ leaf = "borderangle", enabled = true, speed = 3.5, bezier = "veloraFlow" })
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd("sleep 3 && hyprpm reload")
+  -- The first reload loads enabled hyprpm plugins; the second makes the Lua
+  -- plugin API available while this module is parsed, including layer rules.
+  hl.exec_cmd("sleep 3 && hyprpm reload && hyprctl reload")
 end)
 
 -- ── Wallpaper-change repaint watcher ────────────────────────────────────────

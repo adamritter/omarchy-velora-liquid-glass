@@ -1,6 +1,6 @@
 # Velora keeps the terminal background fully opaque on purpose. Under Quattro,
 # window translucency has a single source: decoration:active_opacity /
-# inactive_opacity in this theme's hyprland.lua (0.92 / 0.88), with Hyprland's
+# inactive_opacity in Velora's opt-in module (0.90 / 0.86), with Hyprland's
 # blur behind it. Stacking a translucent terminal background on top of that
 # produced the washed-out "transparent terminal" look, not frosted glass.
 #
