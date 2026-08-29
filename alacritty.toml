@@ -1,14 +1,17 @@
-# Only the background is translucent; glyphs stay fully opaque while the
-# HyprGlass layer remains visible underneath.
+# Velora keeps the terminal background fully opaque on purpose. Under Quattro,
+# window translucency has a single source: decoration:active_opacity /
+# inactive_opacity in Velora's opt-in module (0.90 / 0.86), with Hyprland's
+# blur behind it. Stacking a translucent terminal background on top of that
+# produced the washed-out "transparent terminal" look, not frosted glass.
 #
 # Window padding, decorations and font size are owned by Omarchy's own
 # ~/.config/alacritty/alacritty.toml, which imports this file and then
 # overrides them -- setting them here has no effect under Omarchy 4.
 [window]
-opacity = 0.90
+opacity = 1.0
 
 [colors.primary]
-background = "#131318"
+background = "#1a1b1e"
 foreground = "#eaeaef"
 
 [colors.cursor]
